@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CalAI</title>
+<meta name="theme-color" content="#2f8f4e"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1b1f1a;--mu:#6b7268;--ac:#2f8f4e;--bd:#e3e6df;--rd:#d64545;--or:#e08a1e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121512;--card:#1c211b;--tx:#eef1ec;--mu:#9aa396;--ac:#4cc272;--bd:#2c332a;--rd:#ef6b6b;--or:#f0a24a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121512;--card:#1c211b;--tx:#eef1ec;--mu:#9aa396;--ac:#4cc272;--bd:#2c332a;--rd:#ef6b6b;--or:#f0a24a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1;padding:10px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+input,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}
+.btn{padding:10px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;cursor:pointer;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}.btn:disabled{opacity:.5}
+.mu{color:var(--mu);font-size:13px}.big{font-size:34px;font-weight:700}
+.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.item:first-of-type{border-top:0}.x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:18px}
+.eat{color:var(--ac)}.skip{color:var(--rd)}.err{color:var(--rd);font-size:14px;margin-top:6px}
+.day{border-top:1px solid var(--bd);padding:10px 0}.day:first-of-type{border-top:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;margin:2px 4px 2px 0;border:1px solid var(--bd)}
+.pill.e{border-color:var(--ac);color:var(--ac)}.pill.s{border-color:var(--rd);color:var(--rd)}
+.hide{display:none}
+</style></head><body><main>
+<h1>CalAI</h1>
+<nav id="nav"><button data-t="today" class="on">Today</button><button data-t="mess">Mess</button><button data-t="gym">Gym/Sports</button><button data-t="set">Target</button></nav>
+
+<section id="today">
+ <div class="card"><div class="mu">Remaining today</div><div class="big" id="rem">–</div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+  <div class="mu" id="sum"></div></div>
+ <div class="card"><h2>What did you eat?</h2>
+  <div class="row"><input id="food" placeholder="e.g. 2 roti aur dal ek katori" autocomplete="off"><button class="btn" id="addF">Add</button></div>
+  <div class="err" id="fErr"></div></div>
+ <div class="card"><h2>Food log</h2><div id="fList"></div></div>
+</section>
+
+<section id="mess" class="hide">
+ <div class="card"><h2>Hostel mess weekly menu</h2>
+  <p class="mu" style="margin-top:0">Upload a photo of the menu or paste it as text. AI will tell you what to eat and what to skip to stay within your target.</p>
+  <input type="file" id="mFile" accept="image/*" class="hide">
+  <div class="row" style="margin-bottom:8px"><button class="btn sec" id="mPick">Upload photo</button><span class="mu" id="mName"></span></div>
+  <textarea id="mTxt" rows="5" placeholder="Or paste menu: Monday – breakfast: poha, tea; lunch: rice, dal, aloo gobi…"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="mGo">Analyse menu</button></div>
+  <div class="err" id="mErr"></div></div>
+ <div class="card hide" id="mRes"><h2>Your plan</h2><div id="mOut"></div></div>
+</section>
+
+<section id="gym" class="hide">
+ <div class="card"><h2>Calories burned</h2>
+  <div class="row"><input id="wk" placeholder="e.g. 45 min football, or chest day 1 hr" autocomplete="off"><button class="btn" id="addW">Add</button></div>
+  <div class="err" id="wErr"></div></div>
+ <div class="card"><h2>Workout log</h2><div id="wList"></div></div>
+</section>
+
+<section id="set" class="hide">
+ <div class="card"><h2>Daily calorie target</h2>
+  <div class="row"><input id="tgt" type="number" inputmode="numeric" min="800" step="50"><span class="mu">kcal</span></div>
+  <p class="mu">Burned calories from workouts are added back to your budget for the day.</p></div>
+ <div class="card"><h2>Body weight (for better burn estimates)</h2>
+  <div class="row"><input id="wt" type="number" inputmode="decimal" placeholder="optional"><span class="mu">kg</span></div></div>
+ <div class="card"><h2>Free Gemini API key</h2>
+  <p class="mu" style="margin-top:0">Get a free key at aistudio.google.com (no card needed). It is stored only on this device.</p>
+  <input id="key" type="password" placeholder="Paste API key" autocomplete="off">
+  <div class="mu" style="margin:8px 0 4px">Model name</div><input id="mdl" placeholder="gemini-flash-latest"></div>
+ <button class="btn" id="save">Save</button> <span class="mu" id="saved"></span>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let S={target:2000,weight:null,days:{},plan:null,key:"",model:"gemini-flash-latest"};
+try{const r=localStorage.getItem("calai");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const persist=()=>{try{localStorage.setItem("calai",JSON.stringify(S))}catch(e){}};
+const day=()=>(S.days[today()]=S.days[today()]||{food:[],work:[]});
+const txt=(el,t)=>{el.textContent=t};
+let mImg=null;
+const noAI="Add your free Gemini API key in the Target tab first.";
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+ ["today","mess","gym","set"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t))});
+
+function listRow(parent,items,type){
+ parent.textContent="";
+ if(!items.length){const p=document.createElement("div");p.className="mu";p.textContent="Nothing yet.";parent.appendChild(p);return}
+ items.forEach((it,i)=>{const r=document.createElement("div");r.className="item";
+  const l=document.createElement("div");const a=document.createElement("div");a.textContent=it.name;
+  const b=document.createElement("div");b.className="mu";b.textContent=it.note||"";l.append(a,b);
+  const rt=document.createElement("div");rt.style.whiteSpace="nowrap";
+  rt.textContent=(type==="w"?"−":"")+Math.round(it.kcal)+" kcal ";
+  const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","Remove");
+  x.onclick=()=>{day()[type==="w"?"work":"food"].splice(i,1);persist();render()};
+  rt.appendChild(x);r.append(l,rt);parent.appendChild(r)})}
+
+function render(){
+ const d=day();const eaten=d.food.reduce((s,x)=>s+x.kcal,0),burn=d.work.reduce((s,x)=>s+x.kcal,0);
+ const budget=S.target+burn,left=budget-eaten;
+ txt($("rem"),Math.round(left)+" kcal"+(left<0?" over":" left"));
+ $("rem").style.color=left<0?"var(--rd)":"";
+ const pct=Math.min(100,Math.max(0,eaten/budget*100));
+ $("barf").style.width=pct+"%";$("barf").style.background=left<0?"var(--rd)":pct>85?"var(--or)":"var(--ac)";
+ txt($("sum"),"Eaten "+Math.round(eaten)+" · Target "+S.target+" · Burned "+Math.round(burn));
+ listRow($("fList"),d.food,"f");listRow($("wList"),d.work,"w");
+ $("tgt").value=S.target;$("key").value=S.key;$("mdl").value=S.model;if(S.weight)$("wt").value=S.weight;
+ renderPlan()}
+
+const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(f)});
+async function ask(prompt,opts){
+ if(!S.key)throw new Error(noAI);
+ const parts=[{text:prompt}];
+ if(opts&&opts.images)for(const f of opts.images)parts.push({inlineData:{mimeType:f.type||"image/jpeg",data:await b64(f)}});
+ let res;
+ try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(S.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})})}catch(e){throw new Error("No internet connection.")}
+ if(res.status===429)throw new Error("Free limit reached for now. Try again in a minute or tomorrow.");
+ if(!res.ok)throw new Error(res.status===400||res.status===403||res.status===404?"Gemini rejected the key or model name. Check the Target tab.":"Gemini error "+res.status+".");
+ try{const j=await res.json();return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||"").join("").replace(/```json|```/g,"").trim())}
+ catch(e){throw new Error("Couldn’t read the answer. Try rephrasing.")}}
+
+$("addF").onclick=async()=>{
+ const v=$("food").value.trim();if(!v)return;txt($("fErr"),"");$("addF").disabled=true;$("addF").textContent="…";
+ try{
+  const r=await ask('You are a nutrition estimator for an Indian user. The user typed what they ate, in any language or mix (Hindi, Hinglish, English, etc.): "'+v.replace(/"/g,"'")+'". Split into foods and estimate calories using typical Indian home or hostel mess portions when no size is given. Count ALL ingredients, not just the main item: tea or chai means milk tea with sugar (about 90-120 kcal per cup, more if it is a large cup or has extra sugar), coffee likewise, roti or paratha includes the oil or ghee used, sabzi and dal include cooking oil, and fried or sweet items include the oil and sugar. Respect any detail the user gives (no sugar, black, skimmed, half portion) and lower the estimate accordingly. Reply with ONLY JSON: {"items":[{"name":"short English name with quantity","kcal":number,"protein_g":number}]}. If it is not food, return {"items":[]}.');
+  const items=(r&&r.items)||[];
+  if(!items.length)throw new Error("I couldn’t find any food in that.");
+  items.forEach(i=>day().food.push({name:String(i.name).slice(0,80),kcal:Number(i.kcal)||0,note:(Number(i.protein_g)||0)+" g protein"}));
+  persist();$("food").value="";render()
+ }catch(e){txt($("fErr"),e.message)}
+ $("addF").disabled=false;$("addF").textContent="Add"};
+$("food").onkeydown=e=>{if(e.key==="Enter")$("addF").click()};
+
+$("addW").onclick=async()=>{
+ const v=$("wk").value.trim();if(!v)return;txt($("wErr"),"");$("addW").disabled=true;$("addW").textContent="…";
+ try{
+  const r=await ask('Estimate calories burned. Activity typed by the user (any language): "'+v.replace(/"/g,"'")+'". Body weight: '+(S.weight?S.weight+" kg":"unknown, assume 65 kg")+'. If duration is missing assume 45 minutes. Reply with ONLY JSON: {"items":[{"name":"activity with duration","kcal":number}]}. If not an activity, return {"items":[]}.');
+  const items=(r&&r.items)||[];
+  if(!items.length)throw new Error("I couldn’t find an activity in that.");
+  items.forEach(i=>day().work.push({name:String(i.name).slice(0,80),kcal:Number(i.kcal)||0}));
+  persist();$("wk").value="";render()
+ }catch(e){txt($("wErr"),e.message)}
+ $("addW").disabled=false;$("addW").textContent="Add"};
+$("wk").onkeydown=e=>{if(e.key==="Enter")$("addW").click()};
+
+$("save").onclick=()=>{const t=parseInt($("tgt").value,10);if(t>=800&&t<=6000)S.target=t;
+ S.key=$("key").value.trim();S.model=$("mdl").value.trim()||"gemini-flash-latest";const w=parseFloat($("wt").value);S.weight=w>0?w:null;persist();render();txt($("saved"),"Saved ✓");setTimeout(()=>txt($("saved"),""),1500)};
+
+$("mPick").onclick=()=>$("mFile").click();
+$("mFile").onchange=e=>{mImg=e.target.files[0]||null;txt($("mName"),mImg?mImg.name:"")};
+$("mGo").onclick=async()=>{
+ const menu=$("mTxt").value.trim();txt($("mErr"),"");
+ if(!menu&&!mImg){txt($("mErr"),"Upload a photo or paste the menu first.");return}
+ $("mGo").disabled=true;$("mGo").textContent="Analysing…";
+ try{
+  const p='You are a diet coach for a student living in a hostel, aiming to stay in a calorie deficit. Their daily calorie target is '+S.target+' kcal. Analyse this weekly mess menu'+(menu?':\n'+menu:' (see attached image).')+'\nFor each day and meal, estimate calories of each dish with a normal serving, then say which dishes to eat (and a sensible portion) and which to skip or limit, so the day fits the target. Reply with ONLY JSON: {"summary":"2 sentence overall advice","days":[{"day":"Monday","meals":[{"meal":"Breakfast","eat":["dish – portion – kcal"],"skip":["dish – why"],"kcal":number}],"total_kcal":number}]}';
+  const o=mImg?{images:[mImg],modelTier:"default"}:{modelTier:"default"};
+  const r=await ask(p,o);if(!r||!r.days)throw new Error("Couldn’t read a menu from that.");
+  S.plan=r;persist();renderPlan();
+ }catch(e){txt($("mErr"),e.message)}
+ $("mGo").disabled=false;$("mGo").textContent="Analyse menu"};
+
+function renderPlan(){
+ const o=$("mOut");$("mRes").classList.toggle("hide",!S.plan);if(!S.plan)return;o.textContent="";
+ if(S.plan.summary){const s=document.createElement("p");s.textContent=S.plan.summary;s.style.marginTop="0";o.appendChild(s)}
+ (S.plan.days||[]).forEach(d=>{const w=document.createElement("div");w.className="day";
+  const h=document.createElement("strong");h.textContent=d.day+(d.total_kcal?" · ~"+Math.round(d.total_kcal)+" kcal":"");w.appendChild(h);
+  (d.meals||[]).forEach(m=>{const mm=document.createElement("div");mm.style.marginTop="6px";
+   const t=document.createElement("div");t.className="mu";t.textContent=m.meal;mm.appendChild(t);
+   (m.eat||[]).forEach(x=>{const k=document.createElement("span");k.className="pill e";k.textContent="✓ "+x;mm.appendChild(k)});
+   (m.skip||[]).forEach(x=>{const k=document.createElement("span");k.className="pill s";k.textContent="✗ "+x;mm.appendChild(k)});
+   w.appendChild(mm)});o.appendChild(w)})}
+render();
+</script></body></html>
