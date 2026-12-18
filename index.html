@@ -69,6 +69,8 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:
   <p class="mu" style="margin-top:0">Get a free key at aistudio.google.com (no card needed). It is stored only on this device.</p>
   <input id="key" type="password" placeholder="Paste API key" autocomplete="off">
   <div class="mu" style="margin:8px 0 4px">Model name</div><input id="mdl" placeholder="gemini-flash-latest"></div>
+ <div class="card"><h2>Diagnostics (temporary)</h2>
+  <pre id="diag" class="mu" style="white-space:pre-wrap;word-break:break-word;margin:0">No request yet. Add a food item, then check here. The API key is never shown.</pre></div>
  <button class="btn" id="save">Save</button> <span class="mu" id="saved"></span>
 </section>
 </main>
@@ -112,16 +114,36 @@ function render(){
  renderPlan()}
 
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(f)});
+const DEBUG=true; // temporary diagnostics: set to false to hide
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const scrub=t=>S.key?String(t).split(S.key).join("[key hidden]"):String(t);
+function showDiag(d){const el=$("diag");if(!DEBUG||!el)return;
+ el.textContent=["Time: "+d.t,"Model: "+d.model,"HTTP status: "+d.status,"Duration: "+d.ms+" ms (all attempts)","Retries: "+d.retries+" of max 2","Response: "+d.body].join("\n")}
 async function ask(prompt,opts){
  if(!S.key)throw new Error(noAI);
  const parts=[{text:prompt}];
  if(opts&&opts.images)for(const f of opts.images)parts.push({inlineData:{mimeType:f.type||"image/jpeg",data:await b64(f)}});
- let res;
- try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(S.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})})}catch(e){throw new Error("No internet connection.")}
- if(res.status===429)throw new Error("Free limit reached for now. Try again in a minute or tomorrow.");
- if(!res.ok)throw new Error(res.status===400||res.status===403||res.status===404?"Gemini rejected the key or model name. Check the Target tab.":"Gemini error "+res.status+".");
- try{const j=await res.json();return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||"").join("").replace(/```json|```/g,"").trim())}
- catch(e){throw new Error("Couldn’t read the answer. Try rephrasing.")}}
+ const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(S.model)+":generateContent";
+ const init={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})};
+ const t0=performance.now();let res=null,retries=0,status="no response",body="";
+ for(let n=0;;n++){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+  try{res=await fetch(url,Object.assign({signal:ac.signal},init));status=res.status;body=res.ok?"OK":scrub(await res.text()).slice(0,800)}
+  catch(e){res=null;status=e.name==="AbortError"?"timeout after 30 s":"network error";body=scrub(e.message||e)}
+  clearTimeout(to);
+  if(status===503&&n<2){retries++;await sleep(1000*Math.pow(2,n)+Math.random()*300);continue}
+  break}
+ const ms=Math.round(performance.now()-t0);
+ const diag=()=>showDiag({t:new Date().toLocaleTimeString(),model:S.model,status,ms,retries,body});
+ const tag=DEBUG?" ["+status+" · "+ms+" ms · "+retries+" retries]":"";
+ diag();
+ if(!res)throw new Error("Couldn’t reach Gemini."+tag);
+ if(res.status===429)throw new Error("Free limit reached for now. Try again in a minute or tomorrow."+tag);
+ if(res.status===503)throw new Error("Gemini is overloaded right now. Try again shortly."+tag);
+ if(!res.ok)throw new Error((res.status===400||res.status===403||res.status===404?"Gemini rejected the key or model name. Check the Target tab.":"Gemini error "+res.status+".")+tag);
+ let raw="";
+ try{const j=await res.json();raw=j.candidates[0].content.parts.map(p=>p.text||"").join("");return JSON.parse(raw.replace(/```json|```/g,"").trim())}
+ catch(e){body="HTTP 200 but unreadable answer: "+scrub(raw).slice(0,400);diag();throw new Error("Couldn’t read the answer. Try rephrasing."+tag)}}
 
 $("addF").onclick=async()=>{
  const v=$("food").value.trim();if(!v)return;txt($("fErr"),"");$("addF").disabled=true;$("addF").textContent="…";
